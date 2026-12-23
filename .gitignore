@@ -1,0 +1,8 @@
+﻿__pycache__/
+.venv/
+.env
+.DS_Store
+*.pyc
+data/*
+!data/.gitkeep
+reports/data_profile.md
