@@ -1,132 +1,82 @@
 # Zippto Night Owl: Decision report
 
-## Executive recommendation
+## Recommendation
 
-Do not scale free delivery as a blanket subsidy. Keep night delivery available while testing targeted eligibility and fee thresholds. Night orders are contribution-negative after store costs, while the experiment increased frequency without changing conversion or AOV. The free-control gap had faded by week 8.
+Do not scale free delivery as a blanket subsidy. Keep the night service available while testing targeted eligibility and fee thresholds. Night orders lose money after store costs; free delivery raises order frequency but does not increase conversion or AOV. Its weekly lift is gone by week 8.
 
-## Business questions and queries
+## Business questions
 
-# Verified answers and query logic
+The full answer table with calculation logic is in [answer_table.md](answer_table.md).
 
-All order-level answers use one row per logical order ID, delivered non-test orders, with UTC timestamps converted to IST and naive timestamps treated as IST. Currency is INR.
+| # | Answer |
+|---:|---|
+| 1 | **316,981** cleaned delivered orders across all 16 weeks |
+| 2 | Net GMV since launch: **Bengaluru ₹32,123,771.74**, **Mumbai ₹29,164,027.49**, **Gurugram ₹17,017,372.66**, **Hyderabad ₹16,815,852.52** |
+| 3 | **16.89%** of delivered orders since launch were night orders |
+| 4 | Mean GMV AOV: **Night ₹475.08**, **Day ₹575.30** |
+| 5 | On time: **Night 80.31%**, **Day 66.58%** |
+| 6 | Contribution margin/order: **Night -₹24.36**, **Day ₹94.88** |
+| 7 | **Hyderabad**, at **-₹54.67** per night order |
+| 8 | **85.72%** of customers with a night order placed at least two |
+| 9 | Refunded GMV / GMV: **Night 2.72%**, **Day 1.81%** |
+| 10 | **3,702** duplicate order rows removed; 1,133 were exact full-row repeats |
+| 11 | **102,224** raw rows had a trailing Z timestamp, marking UTC |
+| 12 | Night orders per assigned user: **free delivery 0.7467**, **control 0.6501**, **14.85% lift** |
 
-| # | Answer | Query / calculation |
-|---:|---|---|
-| 1 | 316,981 delivered orders | `COUNT(*)` from cleaned order table where status = DELIVERED and is_test = false, after `ROW_NUMBER() OVER (PARTITION BY order_id)=1`. |
-| 2 | Bengaluru: ₹32,123,771.74; Mumbai: ₹29,164,027.49; Gurugram: ₹17,017,372.66; Hyderabad: ₹16,815,852.52 | `SUM(gmv - COALESCE(refund_gmv,0))` grouped by canonical city since launch, ordered descending. |
-| 3 | 16.89% | `100 * SUM(CASE WHEN local_hour BETWEEN 0 AND 3 THEN 1 ELSE 0 END) / COUNT(*)` on since-launch delivered orders. |
-| 4 | Night ₹475.08; day ₹575.30 | `AVG(gmv)` grouped by night/day on since-launch delivered orders. |
-| 5 | Night 80.31%; day 66.58% | `100 * AVG(CASE WHEN delivered_minutes <= promised_minutes THEN 1 ELSE 0 END)` grouped by band. |
-| 6 | Night ₹-24.36; day ₹94.88 | Night: `(SUM(net_revenue-rider_cost-packaging_cost)-SUM(all night-enabled store-night fixed costs))/night orders`; day: `AVG(net_revenue-rider_cost-packaging_cost)`. The full ledger includes zero-order store-nights. |
-| 7 | Hyderabad: ₹-54.67 per night order | For each city, `(sum night net revenue - rider - packaging - all enabled store-night fixed costs)/night orders`; zero-order store-nights remain in fixed-cost total. |
-| 8 | 85.72% | `100 * COUNT(customers with >=2 night orders)/COUNT(customers with >=1 night order)` since launch. |
-| 9 | Night 2.72%; day 1.81% | `100 * SUM(refund_gmv)/SUM(gmv)` grouped by band. |
-| 10 | 3,702 rows | Raw row count minus distinct `order_id` count (after one-row-per-ID deduplication). Exact identical rows: 1,133. |
-| 11 | 102,224 rows | Count raw `created_at` values ending in `Z` (explicit UTC indicator). |
-| 12 | Free delivery 0.7467; control 0.6501 night orders per assigned user; lift 14.85% | `SUM(night_orders)/COUNT(assigned users)` by experiment group; lift = `(free/control - 1)*100`. |
+## Unit economics
 
+Net revenue = 22% × (GMV − discounts − refunds) + delivery fee. Contribution margin subtracts rider cost, packaging, and night-store costs. The store ledger includes all 16 night-enabled stores for each of the 56 launch nights (896 store-nights).
 
-## Unit economics by city and hour band
-
-Contribution margin uses net revenue = 22% ? (GMV ? discounts ? refunds) + delivery fee; it then subtracts rider, packaging, and night store costs. Full store-night costs are included for every night-enabled store and launch date, including zero-order store-nights.
-
-| City | Band | Orders | GMV | Net revenue | Rider | Packaging | Night store cost | Contribution margin | Margin/order |
+| City | Band | Orders | GMV | Net revenue | Rider cost | Packaging | Night store cost | Contribution margin | Margin/order |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Bengaluru | Day | 48,679 | ?27,962,302.45 | ?6,644,092.97 | ?1,694,742.00 | ?340,753.00 | ?0.00 | ?4,608,597.97 | ?94.67 |
-| Bengaluru | Night | 10,070 | ?4,806,626.25 | ?1,122,497.14 | ?584,060.00 | ?70,490.00 | ?515,200.00 | ?-47,252.86 | ?-4.69 |
-| Gurugram | Day | 25,770 | ?14,882,048.36 | ?3,534,557.34 | ?897,068.00 | ?180,390.00 | ?0.00 | ?2,457,099.34 | ?95.35 |
-| Gurugram | Night | 5,239 | ?2,469,618.56 | ?575,513.10 | ?303,862.00 | ?36,673.00 | ?515,200.00 | ?-280,221.90 | ?-53.49 |
-| Hyderabad | Day | 25,581 | ?14,712,791.02 | ?3,497,145.44 | ?890,202.00 | ?179,067.00 | ?0.00 | ?2,427,876.44 | ?94.91 |
-| Hyderabad | Night | 5,061 | ?2,420,228.80 | ?567,464.58 | ?293,538.00 | ?35,427.00 | ?515,200.00 | ?-276,700.42 | ?-54.67 |
-| Mumbai | Day | 44,353 | ?25,506,509.35 | ?6,060,636.81 | ?1,544,258.00 | ?310,471.00 | ?0.00 | ?4,205,907.81 | ?94.83 |
-| Mumbai | Night | 8,973 | ?4,243,680.65 | ?987,727.13 | ?520,434.00 | ?62,811.00 | ?515,200.00 | ?-110,717.87 | ?-12.34 |
+| Bengaluru | Day | 48,679 | ₹27,962,302.45 | ₹6,644,092.97 | ₹1,694,742.00 | ₹340,753.00 | ₹0.00 | ₹4,608,597.97 | ₹94.67 |
+| Bengaluru | Night | 10,070 | ₹4,806,626.25 | ₹1,122,497.14 | ₹584,060.00 | ₹70,490.00 | ₹515,200.00 | -₹47,252.86 | -₹4.69 |
+| Gurugram | Day | 25,770 | ₹14,882,048.36 | ₹3,534,557.34 | ₹897,068.00 | ₹180,390.00 | ₹0.00 | ₹2,457,099.34 | ₹95.35 |
+| Gurugram | Night | 5,239 | ₹2,469,618.56 | ₹575,513.10 | ₹303,862.00 | ₹36,673.00 | ₹515,200.00 | -₹280,221.90 | -₹53.49 |
+| Hyderabad | Day | 25,581 | ₹14,712,791.02 | ₹3,497,145.44 | ₹890,202.00 | ₹179,067.00 | ₹0.00 | ₹2,427,876.44 | ₹94.91 |
+| Hyderabad | Night | 5,061 | ₹2,420,228.80 | ₹567,464.58 | ₹293,538.00 | ₹35,427.00 | ₹515,200.00 | -₹276,700.42 | -₹54.67 |
+| Mumbai | Day | 44,353 | ₹25,506,509.35 | ₹6,060,636.81 | ₹1,544,258.00 | ₹310,471.00 | ₹0.00 | ₹4,205,907.81 | ₹94.83 |
+| Mumbai | Night | 8,973 | ₹4,243,680.65 | ₹987,727.13 | ₹520,434.00 | ₹62,811.00 | ₹515,200.00 | -₹110,717.87 | -₹12.34 |
 
-All four cities are night-margin-negative. Day margin/order ranges from ?94.67 to ?95.35. Hyderabad has the lowest night margin/order at ?-54.67.
+Every city is night-margin-negative. The night margin per order includes each city’s full fixed store-night cost divided by its night orders.
 
-# Data quality ledger
+## Data quality
 
-| Issue | Raw rows affected | Treatment | Post-clean result |
+| Issue | Before | Fix | After |
 |---|---:|---|---:|
-| Raw order rows | 340,249 | Starting rows from orders.csv | 340,249 |
-| Duplicate order rows removed | 3,702 | Retained one logical row per order_id; mirrored app/legacy and repeats collapsed | 336,547 |
-| Exact full-row duplicate rows | 1,133 | Subset audit count within repeated order IDs | 0 |
-| City spelling/case variants | 102,359 | Normalized 13 raw labels to 4 canonical city values | 4 |
-| UTC-stamped raw rows | 102,224 | Converted Z-suffixed legacy_pos timestamps from UTC to Asia/Kolkata; naive app timestamps treated as IST | 340,249 |
-| Test orders | 917 raw rows | 900 distinct test order IDs after dedupe; excluded from analysis | 0 retained |
-| Refund rows | 10,128 | Deduplicated 10,128 raw refund rows to 10,005 refund IDs; linked by removing -R and summed once | 10,005 |
-| Delivered rows | 321,328 | 321,328 raw rows -> 317,851 unique IDs -> exclude 870 test IDs | 316,981 |
-
-Distinct canonical cities: 4 (Bengaluru, Gurugram, Hyderabad, Mumbai).
-Refund amounts were linked by stripping `-R` from refund order IDs and summing the absolute negative GMV once per de-duplicated refund row.
+| Duplicate logical order IDs | 340,249 raw rows; 3,702 extra repeated IDs | Keep one row per order ID, collapsing mirrored app/legacy rows and repeats | 336,547 unique IDs |
+| Exact repeated rows | 1,133 | Remove within the order-ID dedupe | Counted within the 3,702 removed rows |
+| City labels | 13 raw spellings/case variants; 102,359 rows normalized | Map to Bengaluru, Mumbai, Gurugram, Hyderabad | 4 canonical cities |
+| UTC and IST timestamps | 102,224 UTC-stamped rows; app timestamps are naive IST | Convert UTC values to Asia/Kolkata; treat naive app values as IST before applying the night window | 340,249 parseable local timestamps |
+| Test orders | 917 raw rows; 900 unique test IDs | Exclude all test orders | 0 retained |
+| Refund rows | 10,128 raw refund rows | Dedupe to 10,005 refund IDs; strip `-R`, link to base order, subtract once | 10,005 linked refund rows |
+| Delivered rows | 321,328 raw rows | Dedupe to 317,851 delivered IDs; remove 870 test IDs | 316,981 cleaned delivered orders |
 
 ## Experiment
 
-# Experiment readout
+There are 42,000 assigned users (21,098 free delivery; 20,902 control). Assignment is the randomization unit and zero-order users stay in the denominator.
 
-Assigned users: 42,000; free delivery: 21,098; control: 20,902.
-
-## Outcomes (user-level ITT)
-
-| Metric | Free delivery | Control | Difference | 95% bootstrap CI | Welch p |
+| User-level outcome | Free | Control | Difference | 95% bootstrap CI | Welch p |
 |---|---:|---:|---:|---:|---:|
-| Any delivered-order conversion | 0.8950 | 0.8946 | 0.0004 | [-0.0052, 0.0062] | 0.8909 |
-| Delivered orders / assigned user | 4.2006 | 4.0714 | 0.1292 | [0.0609, 0.1931] | 0.0001155 |
-| Night orders / assigned user | 0.7467 | 0.6501 | 0.0966 | [0.0670, 0.1266] | 1.661e-10 |
-| GMV / assigned user | 2346.4252 | 2272.4585 | 73.9667 | [35.4668, 114.8273] | 0.0001353 |
-| Contribution margin / assigned user | 252.8873 | 267.3607 | -14.4734 | [-20.1225, -8.5924] | 3.681e-06 |
-| Mean customer AOV among buyers | 563.1214 | 560.7464 | 2.3750 | [-0.9873, 5.9010] | 0.1691 |
-| Mean customer margin/order among buyers | 77.4290 | 80.9169 | -3.4879 | [-4.4290, -2.4621] | 7.502e-12 |
+| Any delivered-order conversion | 89.50% | 89.46% | +0.04 pp | -0.52 to +0.62 pp | 0.891 |
+| Delivered orders / assigned user | 4.2006 | 4.0714 | +0.1292 | +0.0609 to +0.1931 | 0.00012 |
+| Night orders / assigned user | 0.7467 | 0.6501 | +0.0966 | +0.0670 to +0.1266 | <0.001 |
+| GMV / assigned user | ₹2,346.43 | ₹2,272.46 | +₹73.97 | +₹35.47 to +₹114.83 | 0.00014 |
+| Contribution margin / assigned user | ₹252.89 | ₹267.36 | -₹14.47 | -₹20.12 to -₹8.59 | <0.001 |
+| Mean customer AOV among buyers | ₹563.12 | ₹560.75 | +₹2.38 | -₹0.99 to +₹5.90 | 0.169 |
 
-## Randomization check
-
-Pre-launch delivered-order activity is compared by assigned group below; customer-city counts are in `experiment_city_balance.csv`. The experiment is intention-to-treat at assigned-user level.
-
-| Pre-period metric | Free | Control | Difference | 95% CI | p |
-|---|---:|---:|---:|---:|---:|
-| pre_orders | 3.408 | 3.414 | -0.007 | [-0.069, 0.052] | 0.8257 |
-| pre_gmv | 1961.779 | 1972.911 | -11.131 | [-44.295, 20.866] | 0.5337 |
-
-City assignment balance: chi-square p = 0.4925 across 4 customer-city categories.
-
-## Novelty by week
-
-Night orders per assigned user by week are in `experiment_weekly_night_frequency.csv`. The free-control gap falls from 0.0290 in week 1 to -0.0000 in week 8, consistent with novelty fading; weekly estimates are noisy.
-
-## Method
-
-Customer-level bootstrap (1,200 resamples per group) supplies 95% percentile CIs; Welch two-sample t-tests supply p-values. Conversion and frequency include assigned users with zeros. AOV and margin/order compare buyer-level customer averages. The group assignment is the randomization unit.
-
+Pre-launch orders and GMV were balanced (p = 0.826 and 0.534); city assignment balance chi-square p = 0.493. The free-control night-frequency gap fell from 0.0290 orders/user in week 1 to effectively zero in week 8, consistent with a novelty effect. The CIs use 1,200 customer-level bootstrap resamples; see [experiment_readout.md](experiment_readout.md).
 
 ## CFO memo
 
-﻿# CFO decision memo
+Free delivery lifted night-order frequency, but did not change conversion or AOV and reduced contribution margin per assigned user. Night economics are negative in all four cities. Keep the service, but do not scale the blanket subsidy. Test targeted offers and fee thresholds, and review again after four weeks against margin/order, repeat behavior, and on-time delivery.
 
-## Decision: Do not scale the free-delivery subsidy as a blanket offer; retain a targeted, measured test while fixing night unit economics.
-
-### Evidence
-
-1. **Night orders lose money after full store costs.** Contribution margin is **₹-24.36 per night order** versus **₹94.88 by day**. Night margin is negative in all four cities; Hyderabad is worst at **₹-54.67 per night order**. This includes fixed store costs across all 896 enabled store-nights in the launch period.
-2. **The offer changes behavior, but mostly frequency.** Free delivery generated **0.7467 night orders per assigned user** versus **0.6501** in control, a **14.85% lift** (user-level 95% CI for the difference **0.0670 to 0.1266**, p < 0.001). Total delivered orders per assigned user also rose by 0.129 (95% CI 0.061 to 0.193), while conversion was effectively unchanged: +0.04 percentage points (95% CI -0.52 to +0.62 pp).
-3. **Margin moved down with the subsidy.** Contribution margin per assigned user was **₹252.90** in free delivery and **₹267.35** in control (difference **₹-14.45**, 95% CI **₹-20.11 to ₹-8.53**). Customer AOV was not significantly different: +₹2.38 (95% CI -₹0.99 to ₹5.90).
-
-### Risks
-
-The last weekly night-order gap narrowed to approximately zero in week 8, consistent with novelty fading, though week-level estimates are noisy. Customer-level randomization looks balanced on pre-launch orders and GMV; city allocation should also be monitored. Margin depends on the supplied 22% gross margin and night store-cost treatment. Refunds were linked to orders through the `-R` convention; confirm that no refund IDs are missing or partial in production data.
-
-### Recommendation
-
-Keep the service available while testing targeted eligibility and fee thresholds. Do not expand free delivery until repeat behavior persists beyond the novelty window and city-level night contribution margin improves. Set a review guardrail around margin per night order and on-time delivery, with a fresh read after four more weeks.
-
+Key risks: novelty, the supplied 22% gross margin assumption, store-cost allocation, and refund linkage. Week-level experiment results are noisy.
 
 ## AI judgment
 
-﻿# AI judgment
+AI helped draft the profiling workflow and organize the calculations. I checked counts against raw IDs, verified the UTC marker and refund-ID linkage, and reconciled costs against the store-night ledger. An initial pass allocated store costs only to nights with orders; checking the full 896-store-night ledger showed that empty store-nights must also be included. The final margin uses the full fixed-cost ledger.
 
-AI helped write the first profiling and analysis workflow, organize the 12 answer calculations, and draft the experiment readout. I checked its output against raw and deduplicated row counts, the source-system timestamp pattern, order-ID and refund-ID joins, the supplied cost sheet, and city-level margin reconciliations.
+## Dashboard
 
-One first-pass error was in the night margin calculation: it allocated fixed store costs only across store-nights with orders, which would omit the cost of empty store-nights. Checking the complete store-night ledger showed 896 store-nights and made the required denominator/cost treatment explicit. The final night margin subtracts all ledger costs before dividing by night orders. The experiment result also uses all assigned users, including users with zero orders, rather than only customers who ordered.
-
-
-## Dashboard and reproducibility
-
-Run `python src/analyze.py` from the project root to regenerate the answer table and analysis outputs. Run `streamlit run dashboard/app.py` to open the dashboard. The dashboard supports city, hour band, week, and experiment-group filters, key metric cards, a weekly view, city/hour-band margin breakdown, and order drill-down.
+The Streamlit app is in [dashboard/app.py](../dashboard/app.py). It has city, hour band, week, and experiment-group filters, summary cards, weekly trends, a city/band margin table, and order drill-down. The cleaned orders and experiment assignments still need to be committed to `data/dataset/` before deployment.
