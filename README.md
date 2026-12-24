@@ -7,8 +7,10 @@ Public project for the Zippto midnight-delivery analysis.
 - [Final report (public Drive document)](https://docs.google.com/document/d/1fooOiUnA-N35FTNTajXS1saQP1OAaxog/edit?usp=sharing)
 - [Editable report](reports/final_report.md)
 - [12 answers and query logic](reports/answer_table.md)
+- [Runnable DuckDB SQL for all 12 questions](sql/answers.sql)
 - [Experiment readout](reports/experiment_readout.md)
 - [CFO memo](reports/cfo_memo.md)
+- [Rubric crosswalk](reports/rubric_crosswalk.md)
 
 Live dashboard: https://zipptonightowlstarter-jqsmdackaythre6maphouq.streamlit.app/
 
@@ -20,6 +22,10 @@ The Streamlit dashboard source is in `dashboard/app.py`. It includes the require
 2. Put the supplied dataset files in `data/dataset/`.
 3. Run `python src/analyze.py`.
 4. Run `streamlit run dashboard/app.py`.
+
+## Reproduce the answer table
+
+After step 3 has generated the cleaned launch-period orders and store-night ledger, run `python src/run_sql.py`. This executes the 12 numbered DuckDB queries plus the city-by-band contribution margin build-up. DuckDB is included in `requirements.txt`.
 
 ## Definitions
 
