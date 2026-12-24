@@ -110,10 +110,14 @@ FROM read_csv_auto('data/dataset/orders.csv', all_varchar = true);
 
 -- Q12. Night orders per assigned user and percent lift. The left join retains
 -- users with zero orders in the denominator (intention-to-treat population).
-WITH per_user AS (
+WITH assigned AS (
+    SELECT customer_id, first(experiment_group) AS experiment_group
+    FROM read_csv_auto('data/dataset/experiment_assignment.csv')
+    GROUP BY customer_id
+), per_user AS (
     SELECT a.customer_id, a.experiment_group,
            count(o.order_id) FILTER (WHERE o.band = 'Night') AS night_orders
-    FROM read_csv_auto('data/dataset/experiment_assignment.csv') AS a
+    FROM assigned AS a
     LEFT JOIN read_csv_auto('data/dataset/clean_delivered_orders_since_launch.csv') AS o
       USING (customer_id)
     GROUP BY a.customer_id, a.experiment_group
