@@ -1,4 +1,4 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 import json
 from pathlib import Path
 import numpy as np
@@ -126,7 +126,7 @@ def main() -> None:
     user['converted']=(user.orders>0).astype(int)
     user['aov']=np.where(user.orders>0,user.gmv/user.orders,np.nan)
     user['margin_per_order']=np.where(user.orders>0,user.margin/user.orders,np.nan)
-    user['margin'] -= store_nights.fixed_cost.sum()/len(user)
+    # contribution_margin already includes full city store-night costs allocated to orders.
     means=user.groupby('experiment_group').agg(assigned_users=('orders','size'),conversion=('converted','mean'),orders_per_user=('orders','mean'),night_orders_per_user=('night_orders','mean'),gmv_per_user=('gmv','mean'),margin_per_user=('margin','mean'),aov=('aov','mean'),margin_per_order=('margin_per_order','mean'))
     answers['12']=means.night_orders_per_user
     free=means.loc['free_delivery','night_orders_per_user']; control=means.loc['control','night_orders_per_user']
@@ -197,27 +197,31 @@ def main() -> None:
     (OUT/'data_quality.md').write_text('\n'.join(qualitymd)+'\n',encoding='utf-8')
 
     def fmt(v): return f'{v:,.2f}'
-    ans=['# Verified answers and query logic','', 'All order-level answers use one row per logical order ID, delivered non-test orders, with UTC timestamps converted to IST and naive timestamps treated as IST. Currency is INR.', '', '| # | Answer | Query / calculation |','|---:|---|---|']
-    ans += [f'| 1 | {answers["1"]:,} delivered orders | `COUNT(*)` from cleaned order table where status = DELIVERED and is_test = false, after `ROW_NUMBER() OVER (PARTITION BY order_id)=1`. |']
-    ans += [f'| 2 | '+ '; '.join(f'{c}: ₹{fmt(v)}' for c,v in answers['2'].items())+' | `SUM(gmv - COALESCE(refund_gmv,0))` grouped by canonical city since launch, ordered descending. |']
-    ans += [f'| 3 | {answers["3"]:.2f}% | `100 * SUM(CASE WHEN local_hour BETWEEN 0 AND 3 THEN 1 ELSE 0 END) / COUNT(*)` on since-launch delivered orders. |']
-    ans += [f'| 4 | Night ₹{fmt(answers["4"]["Night"])}; day ₹{fmt(answers["4"]["Day"])} | `AVG(gmv)` grouped by night/day on since-launch delivered orders. |']
-    ans += [f'| 5 | Night {answers["5"]["Night"]:.2f}%; day {answers["5"]["Day"]:.2f}% | `100 * AVG(CASE WHEN delivered_minutes <= promised_minutes THEN 1 ELSE 0 END)` grouped by band. |']
-    ans += [f'| 6 | Night ₹{fmt(answers["6"]["Night"])}; day ₹{fmt(answers["6"]["Day"])} | Night: `(SUM(net_revenue-rider_cost-packaging_cost)-SUM(all night-enabled store-night fixed costs))/night orders`; day: `AVG(net_revenue-rider_cost-packaging_cost)`. The full ledger includes zero-order store-nights. |']
-    ans += [f'| 7 | {answers["7"].index[0]}: ₹{fmt(answers["7"].iloc[0])} per night order | For each city, `(sum night net revenue - rider - packaging - all enabled store-night fixed costs)/night orders`; zero-order store-nights remain in fixed-cost total. |']
-    ans += [f'| 8 | {answers["8"]:.2f}% | `100 * COUNT(customers with >=2 night orders)/COUNT(customers with >=1 night order)` since launch. |']
-    ans += [f'| 9 | Night {answers["9"]["Night"]:.2f}%; day {answers["9"]["Day"]:.2f}% | `100 * SUM(refund_gmv)/SUM(gmv)` grouped by band. |']
-    ans += [f'| 10 | {answers["10"]:,} rows | Raw row count minus distinct `order_id` count (after one-row-per-ID deduplication). Exact identical rows: {full_duplicate_rows:,}. |']
-    ans += [f'| 11 | {answers["11"]:,} rows | Count raw `created_at` values ending in `Z` (explicit UTC indicator). |']
-    ans += [f'| 12 | Free delivery {free:.4f}; control {control:.4f} night orders per assigned user; lift {lift:.2f}% | `SUM(night_orders)/COUNT(assigned users)` by experiment group; lift = `(free/control - 1)*100`. |']
+    city_answers='; '.join(f'{c}: INR {fmt(v)}' for c,v in answers['2'].items())
+    ans=['# Twelve business questions: answers and runnable queries','',
+         'All answers use cleaned, delivered, non-test logical orders. Launch starts 28 September 2026 at 00:00 IST. Night is 00:00-03:59 IST. Currency is INR. Full DuckDB statements are in [`sql/answers.sql`](../sql/answers.sql); Q numbers map directly to that file.','',
+         '| # | Business question | Answer | Query / calculation |','|---:|---|---|---|']
+    ans += [f'| 1 | How many delivered orders are there after cleaning (all 16 weeks)? | **{answers["1"]:,}** | **Q1** deduplicates raw order IDs, keeps the selected source row, then counts delivered non-test orders. |']
+    ans += [f'| 2 | Net GMV (GMV minus refunds) by city since launch, ranked. | {city_answers} | **Q2** sums linked net GMV by canonical city, descending. |']
+    ans += [f'| 3 | Share of orders since launch that are night orders (%). | **{answers["3"]:.2f}%** | **Q3** night delivered orders / all delivered orders. |']
+    ans += [f'| 4 | Average order value (GMV) of night and day orders since launch. | Night **INR {fmt(answers["4"]["Night"])}**; day **INR {fmt(answers["4"]["Day"])}** | **Q4** averages pre-discount GMV by band. |']
+    ans += [f'| 5 | On-time % (delivered within the promised minutes) for night and day orders since launch. | Night **{answers["5"]["Night"]:.2f}%**; day **{answers["5"]["Day"]:.2f}%** | **Q5** calculates `delivered_minutes <= promised_minutes` by band. |']
+    ans += [f'| 6 | Contribution margin per order for night and day orders since launch. | Night **-INR {fmt(abs(answers["6"]["Night"]))}**; day **INR {fmt(answers["6"]["Day"])}** | **Q6** subtracts rider, packaging and the complete fixed night-store ledger before dividing night contribution by night orders. |']
+    ans += [f'| 7 | Which city has the most negative contribution margin per night order? | **{answers["7"].index[0]}, -INR {fmt(abs(answers["7"].iloc[0]))} per night order** | **Q7** charges each city\'s full store-night ledger to its night orders, then sorts ascending. |']
+    ans += [f'| 8 | Night repeat rate: of customers with a night order, what % placed 2 or more? | **{answers["8"]:.2f}%** | **Q8** customers with >=2 night orders / customers with >=1 night order. |']
+    ans += [f'| 9 | Refund rate (refunded GMV as % of GMV) for night and day. | Night **{answers["9"]["Night"]:.2f}%**; day **{answers["9"]["Day"]:.2f}%** | **Q9** linked refunded GMV / gross GMV by band. |']
+    ans += [f'| 10 | How many duplicate order rows did you remove? | **{answers["10"]:,} rows**; {full_duplicate_rows:,} exact full-row repeats | **Q10** raw row count - distinct logical `order_id` count. |']
+    ans += [f'| 11 | How many raw rows have timestamps in UTC? | **{answers["11"]:,} rows** | **Q11** counts raw `created_at` values ending in `Z`. |']
+    ans += [f'| 12 | Night orders per assigned user in the free-delivery and control groups since launch, and the % lift. | Free delivery **{free:.4f}**; control **{control:.4f}**; lift **{lift:.2f}%** | **Q12** sums night orders over all assigned users, retaining zero-order users; `(free/control - 1) * 100`. |']
+    ans += ['', 'Run `python src/analyze.py`, then `python src/run_sql.py` from the repository root to execute the DuckDB queries.']
     (OUT/'answer_table.md').write_text('\n'.join(ans)+'\n',encoding='utf-8')
 
-    report=['# Experiment readout','',f"Assigned users: {len(user):,}; free delivery: {int((user.experiment_group=='free_delivery').sum()):,}; control: {int((user.experiment_group=='control').sum()):,}.",'','## Outcomes (user-level ITT)','', '| Metric | Free delivery | Control | Difference | 95% bootstrap CI | Welch p |','|---|---:|---:|---:|---:|---:|']
+    report=['# Experiment readout','',f"Assigned users: {len(user):,}; free delivery: {int((user.experiment_group=='free_delivery').sum()):,}; control: {int((user.experiment_group=='control').sum()):,}.",'','The supplied data has no impressions or session funnel, so conversion means at least one delivered order per assigned user. It does not measure checkout conversion or cancelled-order behavior.','','## Outcomes (user-level ITT)','', '| Metric | Free delivery | Control | Difference | 95% bootstrap CI | Welch p |','|---|---:|---:|---:|---:|---:|']
     names={'converted':'Any delivered-order conversion','orders':'Delivered orders / assigned user','night_orders':'Night orders / assigned user','gmv':'GMV / assigned user','margin':'Contribution margin / assigned user','aov':'Mean customer AOV among buyers','margin_per_order':'Mean customer margin/order among buyers'}
     for _,r in expdf.iterrows(): report.append(f"| {names[r.metric]} | {r.free:.4f} | {r.control:.4f} | {r.difference:.4f} | [{r.ci_low:.4f}, {r.ci_high:.4f}] | {r.p_value:.4g} |")
     report += ['', '## Randomization check','', 'Pre-launch delivered-order activity is compared by assigned group below; customer-city counts are in `experiment_city_balance.csv`. The experiment is intention-to-treat at assigned-user level.','', '| Pre-period metric | Free | Control | Difference | 95% CI | p |','|---|---:|---:|---:|---:|---:|']
     for _,r in baldf.iterrows(): report.append(f"| {r.metric} | {r.free:.3f} | {r.control:.3f} | {r.difference:.3f} | [{r.ci_low:.3f}, {r.ci_high:.3f}] | {r.p_value:.4g} |")
-    report += ['', f'City assignment balance: chi-square p = {city_p:.4f} across {city_tab.shape[1]} customer-city categories.','', '## Novelty by week','', 'Night orders per assigned user by week are in `experiment_weekly_night_frequency.csv`. The free-control gap falls from 0.0290 in week 1 to -0.0000 in week 8, consistent with novelty fading; weekly estimates are noisy.','', '## Method','', 'Customer-level bootstrap (1,200 resamples per group) supplies 95% percentile CIs; Welch two-sample t-tests supply p-values. Conversion and frequency include assigned users with zeros. AOV and margin/order compare buyer-level customer averages. The group assignment is the randomization unit.']
+    report += ['', f'City assignment balance: chi-square p = {city_p:.4f} across {city_tab.shape[1]} customer-city categories.','', '## Novelty by week','', 'Night orders per assigned user by week are in `experiment_weekly_night_frequency.csv`. The free-control gap falls from 0.0290 in week 1 to approximately zero in week 8, consistent with novelty fading; weekly estimates are noisy.','', '## Method','', 'Customer-level bootstrap (1,200 resamples per group) supplies 95% percentile CIs; Welch two-sample t-tests supply p-values. Conversion and frequency include assigned users with zeros. AOV and margin/order compare buyer-level customer averages; these buyer-only contrasts condition on post-assignment behavior and are descriptive, not clean causal ITT effects. Contribution margin per assigned user is the primary margin outcome. Order contribution includes allocated store-night costs, so fixed costs are not subtracted a second time. The assigned user is the randomization unit.']
     (OUT/'experiment_readout.md').write_text('\n'.join(report)+'\n',encoding='utf-8')
     pd.DataFrame(city_tab).to_csv(OUT/'experiment_city_balance.csv')
     print((OUT/'answer_table.md').read_text())
@@ -225,6 +229,8 @@ def main() -> None:
     print((OUT/'experiment_readout.md').read_text()[:5000])
 
 if __name__=='__main__': main()
+
+
 
 
 
