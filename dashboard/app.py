@@ -12,8 +12,28 @@ ASSIGN_PATH = DATA / "experiment_assignment.csv"
 LEDGER_PATH = REPORTS / "store_night_ledger.csv"
 
 st.set_page_config(page_title="Zippto Night Owl", layout="wide")
-st.title("Zippto Night Owl | Night delivery economics")
-st.caption("Delivered orders | Currency: INR | Time zone: IST")
+st.markdown("""
+<style>
+.stApp { background: #f4f7fb; }
+[data-testid="stSidebar"] { background: #101c35; }
+[data-testid="stSidebar"] * { color: #f2f6ff; }
+[data-testid="stSidebar"] [data-baseweb="select"] * { color: #18243b; }
+.hero { background: linear-gradient(120deg,#101c35 0%,#193d5a 65%,#167d82 100%); color:white;
+        border-radius:18px; padding:26px 30px; margin:0 0 18px 0; box-shadow:0 10px 28px #18334b22; }
+.hero-kicker { color:#9be4d5; text-transform:uppercase; letter-spacing:.13em; font-size:12px; font-weight:700; }
+.hero h1 { color:white; margin:8px 0 6px 0; font-size:32px; }
+.hero p { color:#d8e7f2; margin:0; font-size:15px; }
+[data-testid="stMetric"] { background:white; border:1px solid #e4eaf1; border-radius:14px; padding:16px 18px; box-shadow:0 3px 14px #142d4510; }
+[data-testid="stMetricLabel"] { color:#52657b; }
+h2, h3 { color:#17283d; }
+div[data-testid="stDataFrame"] { border:1px solid #e4eaf1; border-radius:12px; overflow:hidden; }
+</style>
+<div class="hero">
+  <div class="hero-kicker">Zippto | Decision dashboard</div>
+  <h1>Night Owl economics</h1>
+  <p>Are late-night orders making money, and what changes with the free-delivery test?</p>
+</div>
+""", unsafe_allow_html=True)
 
 missing = [str(p.relative_to(ROOT)) for p in (CLEAN_PATH, ASSIGN_PATH, LEDGER_PATH) if not p.exists()]
 if missing:
@@ -30,15 +50,14 @@ orders["week"] = ((orders.local_date - pd.Timestamp("2026-09-28")).dt.days // 7)
 cities = sorted(orders.city_clean.dropna().unique())
 groups = sorted(orders.experiment_group.dropna().unique())
 weeks = sorted(orders.week.dropna().astype(int).unique())
-c1, c2, c3, c4 = st.columns(4)
-with c1:
-    city_filter = st.multiselect("City", cities, default=cities)
-with c2:
-    band_filter = st.multiselect("Hour band", ["Night", "Day"], default=["Night", "Day"])
-with c3:
-    week_filter = st.multiselect("Week since launch", weeks, default=weeks)
-with c4:
-    group_filter = st.multiselect("Experiment group", groups, default=groups)
+st.sidebar.markdown("## Explore the data")
+st.sidebar.caption("Filters update the KPIs, trends and order detail.")
+city_filter = st.sidebar.multiselect("City", cities, default=cities)
+band_filter = st.sidebar.multiselect("Hour band", ["Night", "Day"], default=["Night", "Day"])
+week_filter = st.sidebar.multiselect("Week since launch", weeks, default=weeks)
+group_filter = st.sidebar.multiselect("Experiment group", groups, default=groups)
+st.sidebar.divider()
+st.sidebar.caption("Night = 00:00â€“04:00 IST | Launch = 28 Sep 2026")
 
 filtered = orders[
     orders.city_clean.isin(city_filter)
@@ -82,13 +101,22 @@ night_counts = night_orders.groupby("customer_id").size()
 repeat_rate = 100 * night_counts.ge(2).sum() / len(night_counts) if len(night_counts) else 0.0
 on_time_rate = 100 * filtered.delivered_minutes.le(filtered.promised_minutes).mean() if len(filtered) else 0.0
 
-m1, m2, m3, m4, m5, m6 = st.columns(6)
-m1.metric("Delivered orders", f"{len(filtered):,}")
-m2.metric("GMV", f"INR {filtered.gmv.sum():,.0f}")
-m3.metric("AOV", f"INR {filtered.gmv.mean():,.2f}" if len(filtered) else "-")
-m4.metric("Margin / order", f"INR {margin_per_order:,.2f}" if len(filtered) else "-")
-m5.metric("Night repeat rate", f"{repeat_rate:.1f}%")
-m6.metric("On-time", f"{on_time_rate:.1f}%")
+st.markdown("### At a glance")
+k1, k2, k3 = st.columns(3)
+k1.metric("Delivered orders", f"{len(filtered):,}")
+k2.metric("GMV", f"INR {filtered.gmv.sum():,.0f}")
+k3.metric("Average order value", f"INR {filtered.gmv.mean():,.2f}" if len(filtered) else "-")
+k4, k5, k6 = st.columns(3)
+k4.metric("Contribution margin / order", f"INR {margin_per_order:,.2f}" if len(filtered) else "-")
+k5.metric("Night repeat rate", f"{repeat_rate:.1f}%")
+k6.metric("On-time delivery", f"{on_time_rate:.1f}%")
+
+night_margin = filtered.loc[filtered.band.eq("Night"), "contribution_margin"].mean() if filtered.band.eq("Night").any() else None
+if night_margin is not None:
+    if night_margin < 0:
+        st.warning(f"Night orders are margin-negative in this selection: INR {night_margin:,.2f} per order on average.")
+    else:
+        st.success(f"Night orders are margin-positive in this selection: INR {night_margin:,.2f} per order on average.")
 
 st.subheader("Weekly performance")
 if len(filtered):
@@ -97,7 +125,7 @@ if len(filtered):
     ).reset_index()
     weekly["aov"] = weekly.gmv / weekly.orders
     st.line_chart(weekly.pivot(index="week", columns="band", values="orders"))
-    st.dataframe(weekly, hide_index=True, use_container_width=True)
+    st.dataframe(weekly.style.format({"gmv": "INR {:,.0f}", "aov": "INR {:,.2f}"}), hide_index=True, use_container_width=True)
 
 st.subheader("Contribution margin by city and hour band")
 margin_rows = []
@@ -112,7 +140,12 @@ for (city_name, band_name), part in filtered.groupby(["city_clean", "band"]):
         "Contribution margin": amount,
         "Margin / order": amount / len(part),
     })
-st.dataframe(pd.DataFrame(margin_rows), hide_index=True, use_container_width=True)
+margin_table = pd.DataFrame(margin_rows)
+if not margin_table.empty:
+    margin_table = margin_table.style.format({
+        "GMV": "INR {:,.0f}", "Contribution margin": "INR {:,.0f}", "Margin / order": "INR {:,.2f}"
+    })
+st.dataframe(margin_table, hide_index=True, use_container_width=True)
 
 st.subheader("Order drill-down")
 columns = [
