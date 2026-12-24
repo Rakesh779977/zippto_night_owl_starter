@@ -2,6 +2,8 @@
 
 Assigned users: 42,000; free delivery: 21,098; control: 20,902.
 
+The supplied data has no impressions or session funnel, so â€œconversionâ€ is the available proxy: at least one delivered order per assigned user. It does not measure checkout conversion or cancelled-order behavior.
+
 ## Outcomes (user-level ITT)
 
 | Metric | Free delivery | Control | Difference | 95% bootstrap CI | Welch p |
@@ -10,7 +12,7 @@ Assigned users: 42,000; free delivery: 21,098; control: 20,902.
 | Delivered orders / assigned user | 4.2006 | 4.0714 | 0.1292 | [0.0609, 0.1931] | 0.0001155 |
 | Night orders / assigned user | 0.7467 | 0.6501 | 0.0966 | [0.0670, 0.1266] | 1.661e-10 |
 | GMV / assigned user | 2346.4252 | 2272.4585 | 73.9667 | [35.4668, 114.8273] | 0.0001353 |
-| Contribution margin / assigned user | 252.8873 | 267.3607 | -14.4734 | [-20.1225, -8.5924] | 3.681e-06 |
+| Contribution margin / assigned user | 301.9540 | 316.4273 | -14.4734 | [-20.1225, -8.5924] | 3.681e-06 |
 | Mean customer AOV among buyers | 563.1214 | 560.7464 | 2.3750 | [-0.9873, 5.9010] | 0.1691 |
 | Mean customer margin/order among buyers | 77.4290 | 80.9169 | -3.4879 | [-4.4290, -2.4621] | 7.502e-12 |
 
@@ -31,4 +33,5 @@ Night orders per assigned user by week are in `experiment_weekly_night_frequency
 
 ## Method
 
-Customer-level bootstrap (1,200 resamples per group) supplies 95% percentile CIs; Welch two-sample t-tests supply p-values. Conversion and frequency include assigned users with zeros. AOV and margin/order compare buyer-level customer averages. The group assignment is the randomization unit.
+Customer-level bootstrap (1,200 resamples per group) supplies 95% percentile CIs; Welch two-sample t-tests supply p-values. Conversion and order-frequency outcomes include every assigned user, including zero-order users. AOV and margin/order are averages of customer-level metrics among buyers; because buying is post-assignment, these buyer-only contrasts are descriptive and are not clean causal ITT effects. Contribution margin per assigned user is the primary margin outcome. Order contribution already includes the allocated store-night cost, so fixed costs are not subtracted a second time. The assigned user is the randomization unit.
+
