@@ -14,6 +14,8 @@
 
 Answers use cleaned, delivered, non-test logical orders. Since launch means 28 September 2026 onward. Night is 00:00-03:59 IST. Query expressions below show the calculation used against the cleaned order table; detailed SQL-ready definitions are in [answer_table.md](answer_table.md).
 
+Each answer maps to an executable DuckDB statement in [`sql/answers.sql`](../sql/answers.sql); the answer table preserves the full brief wording.
+
 | # | Business question and calculation | Answer |
 |---:|---|---|
 | 1 | How many delivered orders are there after cleaning (all 16 weeks)? `COUNT(*)` after one row per logical order ID, delivered and non-test. | **316,981** |
@@ -67,7 +69,7 @@ Night margin is negative in all four cities. Bengaluru is closest to break-even;
 | Refund rows | 10,128 raw refund rows | Deduplicate to 10,005 refund IDs; strip `-R`; link and subtract refund amounts once | 10,005 linked refunds |
 | Delivered orders | 321,328 raw delivered rows | Dedupe to 317,851 IDs, then exclude 870 test IDs | 316,981 cleaned orders |
 
-UTC handling matters because conversion can move a timestamp across local midnight and change whether it falls in the 00:00Rs 04:00 night window. Refund rows are negative records; they are not counted as orders and are linked back to the original order before net GMV and revenue are calculated.
+UTC handling matters because conversion can move a timestamp across local midnight and change whether it falls in the 00:00-04:00 night window. Refund rows are negative records; they are not counted as orders and are linked back to the original order before net GMV and revenue are calculated.
 
 ## Experiment readout
 
@@ -91,7 +93,7 @@ Assignment is the randomization unit and the analysis is intention-to-treat. All
 
 ### Do night users order more during the day?
 
-Among the 42,000 assigned users, 8,968 (21.4%) placed at least one night order. Night users averaged **3.439 day orders/user**; users with no night order averaged **3.437**. The difference is **+0.002 day orders/user** (95% Welch CI Rs -0.069 to +0.073; p=0.960). This descriptive comparison does **not** show a daytime frequency difference. It is not causal: night users may differ in other ways, and cohort membership is determined after launch.
+Among the 42,000 assigned users, 8,968 (21.4%) placed at least one night order. Night users averaged **3.439 day orders/user**; users with no night order averaged **3.437**. The difference is **+0.002 day orders/user** (95% Welch CI [-0.069, +0.073]; p=0.960). This descriptive comparison does **not** show a daytime frequency difference. It is not causal: night users may differ in other ways, and cohort membership is determined after launch.
 
 ### Four-week night-demand forecast
 
