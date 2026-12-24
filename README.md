@@ -4,7 +4,7 @@ Public project for the Zippto midnight-delivery analysis.
 
 ## Report and dashboard
 
-- [Final report PDF (public Drive link)](https://drive.google.com/file/d/1II86CHjoM4X0RJQ_8aHcBSj1i5Zbtbbh/view?usp=sharing)
+- [Final report (public Drive document)](https://docs.google.com/document/d/1fooOiUnA-N35FTNTajXS1saQP1OAaxog/edit?usp=sharing)
 - [Editable report](reports/final_report.md)
 - [12 answers and query logic](reports/answer_table.md)
 - [Experiment readout](reports/experiment_readout.md)
