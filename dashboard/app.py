@@ -57,7 +57,7 @@ band_filter = st.sidebar.multiselect("Hour band", ["Night", "Day"], default=["Ni
 week_filter = st.sidebar.multiselect("Week since launch", weeks, default=weeks)
 group_filter = st.sidebar.multiselect("Experiment group", groups, default=groups)
 st.sidebar.divider()
-st.sidebar.caption("Night = 00:00â€“04:00 IST | Launch = 28 Sep 2026")
+st.sidebar.caption("Night = 00:00 to 04:00 IST | Launch = 28 Sep 2026")
 
 filtered = orders[
     orders.city_clean.isin(city_filter)
