@@ -13,7 +13,7 @@ LEDGER_PATH = REPORTS / "store_night_ledger.csv"
 
 st.set_page_config(page_title="Zippto Night Owl", layout="wide")
 st.title("Zippto Night Owl | Night delivery economics")
-st.caption("Delivered orders Â· INR Â· IST")
+st.caption("Delivered orders | Currency: INR | Time zone: IST")
 
 missing = [str(p.relative_to(ROOT)) for p in (CLEAN_PATH, ASSIGN_PATH, LEDGER_PATH) if not p.exists()]
 if missing:
@@ -84,9 +84,9 @@ on_time_rate = 100 * filtered.delivered_minutes.le(filtered.promised_minutes).me
 
 m1, m2, m3, m4, m5, m6 = st.columns(6)
 m1.metric("Delivered orders", f"{len(filtered):,}")
-m2.metric("GMV", f"â‚¹{filtered.gmv.sum():,.0f}")
-m3.metric("AOV", f"â‚¹{filtered.gmv.mean():,.2f}" if len(filtered) else "â€”")
-m4.metric("Margin / order", f"â‚¹{margin_per_order:,.2f}" if len(filtered) else "â€”")
+m2.metric("GMV", f"INR {filtered.gmv.sum():,.0f}")
+m3.metric("AOV", f"INR {filtered.gmv.mean():,.2f}" if len(filtered) else "-")
+m4.metric("Margin / order", f"INR {margin_per_order:,.2f}" if len(filtered) else "-")
 m5.metric("Night repeat rate", f"{repeat_rate:.1f}%")
 m6.metric("On-time", f"{on_time_rate:.1f}%")
 
