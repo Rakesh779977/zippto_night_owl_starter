@@ -31,6 +31,11 @@ h1, h2, h3, h4, [data-testid="stMarkdownContainer"] h1,
 }
 .hero h1 { color:white !important; }
 div[data-testid="stDataFrame"] { border:1px solid #e4eaf1; border-radius:12px; overflow:hidden; }
+div[data-testid="stDataFrame"] [role="gridcell"],
+div[data-testid="stDataFrame"] [role="columnheader"] {
+  color:#17283d !important; font-size:14px !important; font-weight:500 !important;
+}
+div[data-testid="stDataFrame"] [role="columnheader"] { font-weight:700 !important; }
 </style>
 <div class="hero">
   <div class="hero-kicker">Zippto | Decision dashboard</div>
@@ -129,7 +134,10 @@ if len(filtered):
     ).reset_index()
     weekly["aov"] = weekly.gmv / weekly.orders
     st.line_chart(weekly.pivot(index="week", columns="band", values="orders"))
-    st.dataframe(weekly.style.format({"gmv": "INR {:,.0f}", "aov": "INR {:,.2f}"}), hide_index=True, use_container_width=True)
+    st.dataframe(weekly.style.format({
+        "week": "{:,.0f}", "orders": "{:,.0f}",
+        "gmv": "INR {:,.0f}", "aov": "INR {:,.2f}"
+    }), hide_index=True, use_container_width=True)
 
 st.subheader("Contribution margin by city and hour band")
 margin_rows = []
@@ -147,7 +155,8 @@ for (city_name, band_name), part in filtered.groupby(["city_clean", "band"]):
 margin_table = pd.DataFrame(margin_rows)
 if not margin_table.empty:
     margin_table = margin_table.style.format({
-        "GMV": "INR {:,.0f}", "Contribution margin": "INR {:,.0f}", "Margin / order": "INR {:,.2f}"
+        "Orders": "{:,.0f}", "GMV": "INR {:,.0f}",
+        "Contribution margin": "INR {:,.0f}", "Margin / order": "INR {:,.2f}"
     })
 st.dataframe(margin_table, hide_index=True, use_container_width=True)
 
@@ -158,8 +167,17 @@ columns = [
     "rider_cost", "packaging_cost", "night_store_cost", "contribution_margin",
     "promised_minutes", "delivered_minutes",
 ]
+drilldown = filtered[columns].sort_values("created_local", ascending=False).head(5000)
+drilldown_display = drilldown.style.format({
+    "gmv": "INR {:,.2f}", "discount": "INR {:,.2f}",
+    "refund_gmv": "INR {:,.2f}", "net_revenue": "INR {:,.2f}",
+    "rider_cost": "INR {:,.2f}", "packaging_cost": "INR {:,.2f}",
+    "night_store_cost": "INR {:,.2f}", "contribution_margin": "INR {:,.2f}",
+    "promised_minutes": "{:,.0f}", "delivered_minutes": "{:,.0f}",
+    "created_local": lambda value: value.strftime("%d %b %Y, %H:%M") if pd.notna(value) else ""
+})
 st.dataframe(
-    filtered[columns].sort_values("created_local", ascending=False).head(5000),
+    drilldown_display,
     hide_index=True,
     use_container_width=True,
 )
