@@ -4,7 +4,8 @@ Public project for the Zippto midnight-delivery analysis.
 
 ## Report and dashboard
 
-- [Final report (public Drive document)](https://docs.google.com/document/d/1fooOiUnA-N35FTNTajXS1saQP1OAaxog/edit?usp=sharing)
+- [Final report PDF (public Drive link)](https://drive.google.com/file/d/1II86CHjoM4X0RJQ_8aHcBSj1i5Zbtbbh/view)
+- [Editable report (public Google Doc)](https://docs.google.com/document/d/1fooOiUnA-N35FTNTajXS1saQP1OAaxog/edit?usp=sharing)
 - [Editable report](reports/final_report.md)
 - [12 answers and query logic](reports/answer_table.md)
 - [Runnable DuckDB SQL for all 12 questions](sql/answers.sql)
@@ -29,5 +30,5 @@ After step 3 has generated the cleaned launch-period orders and store-night ledg
 
 ## Definitions
 
-Night is 00:00â€“04:00 IST. The launch cutoff is 2026-09-28 00:00 IST. UTC-stamped timestamps are converted to IST; naive app timestamps are treated as IST. Duplicate order IDs are collapsed to one logical order. Refund rows ending in `-R` are linked to the base order ID and subtracted once. Test orders are excluded.
+Night is 00:00-03:59 IST. The launch cutoff is 2026-09-28 00:00 IST. UTC-stamped timestamps are converted to IST; naive app timestamps are treated as IST. Duplicate order IDs are collapsed to one logical order. Refund rows ending in `-R` are linked to the base order ID and subtracted once. Test orders are excluded.
 
