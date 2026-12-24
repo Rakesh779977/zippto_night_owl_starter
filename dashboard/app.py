@@ -14,10 +14,10 @@ LEDGER_PATH = REPORTS / "store_night_ledger.csv"
 st.set_page_config(page_title="Zippto Night Owl", layout="wide")
 st.markdown("""
 <style>
-.stApp { background: #f4f7fb; }
-[data-testid="stSidebar"] { background: #101c35; }
-[data-testid="stSidebar"] * { color: #f2f6ff; }
-[data-testid="stSidebar"] [data-baseweb="select"] * { color: #18243b; }
+.stApp { background: #f6f8fb; color: #203047; }
+[data-testid="stSidebar"] { background: #ffffff; border-right: 1px solid #e1e8f0; }
+[data-testid="stSidebar"] * { color: #203047 !important; }
+[data-testid="stSidebar"] [data-baseweb="select"] * { color: #203047 !important; }
 .hero { background: linear-gradient(120deg,#101c35 0%,#193d5a 65%,#167d82 100%); color:white;
         border-radius:18px; padding:26px 30px; margin:0 0 18px 0; box-shadow:0 10px 28px #18334b22; }
 .hero-kicker { color:#9be4d5; text-transform:uppercase; letter-spacing:.13em; font-size:12px; font-weight:700; }
@@ -25,7 +25,11 @@ st.markdown("""
 .hero p { color:#d8e7f2; margin:0; font-size:15px; }
 [data-testid="stMetric"] { background:white; border:1px solid #e4eaf1; border-radius:14px; padding:16px 18px; box-shadow:0 3px 14px #142d4510; }
 [data-testid="stMetricLabel"] { color:#52657b; }
-h2, h3 { color:#17283d; }
+h1, h2, h3, h4, [data-testid="stMarkdownContainer"] h1,
+[data-testid="stMarkdownContainer"] h2, [data-testid="stMarkdownContainer"] h3 {
+  color:#17283d !important; opacity:1 !important; font-weight:700 !important;
+}
+.hero h1 { color:white !important; }
 div[data-testid="stDataFrame"] { border:1px solid #e4eaf1; border-radius:12px; overflow:hidden; }
 </style>
 <div class="hero">
