@@ -1,17 +1,16 @@
-﻿# CFO decision memo
+# CFO memo: Night Owl economics
 
-## Decision: Do not scale the free-delivery subsidy as a blanket offer; retain a targeted, measured test while fixing night unit economics.
+## Decision
 
-### Evidence
+Maintain midnight delivery, but do not expand blanket free delivery. Test targeted offers, minimum basket thresholds and fee levels, then review after four weeks on contribution margin, repeat rate and on-time service.
 
-1. **Night orders lose money after full store costs.** Contribution margin is **₹-24.36 per night order** versus **₹94.88 by day**. Night margin is negative in all four cities; Hyderabad is worst at **₹-54.67 per night order**. This includes fixed store costs across all 896 enabled store-nights in the launch period.
-2. **The offer changes behavior, but mostly frequency.** Free delivery generated **0.7467 night orders per assigned user** versus **0.6501** in control, a **14.85% lift** (user-level 95% CI for the difference **0.0670 to 0.1266**, p < 0.001). Total delivered orders per assigned user also rose by 0.129 (95% CI 0.061 to 0.193), while conversion was effectively unchanged: +0.04 percentage points (95% CI -0.52 to +0.62 pp).
-3. **Margin moved down with the subsidy.** Contribution margin per assigned user was **₹252.90** in free delivery and **₹267.35** in control (difference **₹-14.45**, 95% CI **₹-20.11 to ₹-8.53**). Customer AOV was not significantly different: +₹2.38 (95% CI -₹0.99 to ₹5.90).
+## Evidence
 
-### Risks
+1. Night orders lose **?24.36/order** after rider, packaging and fixed store-night costs; day orders earn **?94.88/order**. Night margins are negative in all four cities.
+2. Free delivery adds **0.0966 night orders per assigned user** (95% CI +0.0670 to +0.1266), but reduces contribution margin by **?14.47/user** (95% CI ??20.12 to ??8.59). Conversion and AOV do not materially move.
+3. Night repeat is **85.72%** and night on-time delivery is **80.31%**. The free-control night-frequency gap fades from 0.0290 in week 1 to effectively zero in week 8.
 
-The last weekly night-order gap narrowed to approximately zero in week 8, consistent with novelty fading, though week-level estimates are noisy. Customer-level randomization looks balanced on pre-launch orders and GMV; city allocation should also be monitored. Margin depends on the supplied 22% gross margin and night store-cost treatment. Refunds were linked to orders through the `-R` convention; confirm that no refund IDs are missing or partial in production data.
+## Risks
 
-### Recommendation
+The 22% goods margin is supplied, not observed. Fixed-cost allocation affects city comparisons. Eight post-launch weeks is a short novelty and forecast horizon. Delivered-order conversion cannot include cancellations or funnel events absent from the supplied tables. Week-specific experiment estimates are noisy.
 
-Keep the service available while testing targeted eligibility and fee thresholds. Do not expand free delivery until repeat behavior persists beyond the novelty window and city-level night contribution margin improves. Set a review guardrail around margin per night order and on-time delivery, with a fresh read after four more weeks.
